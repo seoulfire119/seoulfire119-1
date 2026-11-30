@@ -1656,8 +1656,8 @@
             border-radius: 4px;
         }
         .casualty-table {
-            width: 100%;
-            min-width: 800px;
+            width: max-content;
+            min-width: 100%;
             border-collapse: collapse;
             font-family: 'Pretendard', sans-serif;
             text-align: center;
@@ -1748,6 +1748,7 @@
         }
         .cas-tbl-input {
             width: 100%;
+            min-width: 0;
             height: 26px;
             border: 1px solid transparent;
             outline: none;
@@ -2543,7 +2544,8 @@
             width: min(960px, 98vw) !important;
         }
         .casualty-table {
-            min-width: 900px !important;
+            width: max-content;
+            min-width: 900px;
         }
         .casualty-table-wrap {
             -webkit-overflow-scrolling: touch;
@@ -3592,14 +3594,14 @@
                             <thead>
                                 <tr>
                                     <th rowspan="2" class="th-cas-no" style="width: 36px;">연번</th>
-                                    <th rowspan="2" style="width: 110px;">성명<br><span style="font-size: 10px; font-weight: 600;">(국적)</span></th>
-                                    <th rowspan="2" style="width: 110px;">성별/연령</th>
-                                    <th rowspan="2" style="width: 110px;">발견<br>장소</th>
+                                    <th rowspan="2" data-cas-col="name" style="width: 110px;">성명<br><span style="font-size: 10px; font-weight: 600;">(국적)</span></th>
+                                    <th rowspan="2" data-cas-col="gender" style="width: 110px;">성별/연령</th>
+                                    <th rowspan="2" data-cas-col="loc" style="width: 110px;">발견<br>장소</th>
                                     <th colspan="4" style="background: #e2e8f0;">중증도 분류<br><span style="font-size: 9.5px; font-weight: 600;">(해당란 ✓)</span></th>
-                                    <th rowspan="2" style="width: 110px;">주증상<br><span style="font-size: 10px; font-weight: 600;">(손상원인)</span></th>
+                                    <th rowspan="2" data-cas-col="symptom" style="width: 130px;">주증상<br><span style="font-size: 10px; font-weight: 600;">(손상원인)</span></th>
                                     <th colspan="2" style="width: 78px; background: #e2e8f0;">이송여부</th>
-                                    <th rowspan="2" style="width: 110px;">이송병원</th>
-                                    <th rowspan="2" style="width: 110px;">비고</th>
+                                    <th rowspan="2" data-cas-col="hosp" style="width: 110px;">이송병원</th>
+                                    <th rowspan="2" data-cas-col="remarks" style="width: 110px;">비고</th>
                                     <th rowspan="2" class="cas-no-print" style="width: 34px;">삭제</th>
                                 </tr>
                                 <tr>
@@ -12831,8 +12833,19 @@
                     return '복합건축물';
                 }
 
+                // 0-1-b) 오피스텔 판별 (공동주택 복합건축물이 아닌 순수·근생혼재 오피스텔은 '오피스텔'로 명확히 세팅)
+                const hasOfficetelInFlr = Array.isArray(flrItems) && flrItems.some(f => /오피스텔/.test(`${f.mainPurpsCdNm || ''} ${f.etcPurps || ''}`));
+                if ((/오피스텔/.test(`${bldNm} ${dongNm} ${etcPurps} ${mainPurps}`) || hasOfficetelInFlr) && !hasJointHouseInBld && !/도시형\s*생활\s*주택|아파트/.test(mergedPurps)) {
+                    return '오피스텔';
+                }
+
+                // 0-1-c) 제2종근린생활시설로 등재된 300㎡ 이상 종교집회장(교회·성당·사찰 등) -> 소방시설법상 '종교시설'
+                if (isReligiousFacilityByFireLaw(mainPurps, etcPurps, bldNm, dongNm, totArea, flrItems, combinedContext)) {
+                    return '종교시설';
+                }
+
                 // 0-2) 근생시설 + 단독/다가구주택 복합 용도 (상가주택 등 일반건축물) -> '일반건축물'
-                if (hasCommInBld && hasSingleHouseInBld && !/도시형\s*생활\s*주택|아파트/.test(mergedPurps)) {
+                if (hasCommInBld && hasSingleHouseInBld && !/도시형\s*생활\s*주택|아파트|오피스텔/.test(mergedPurps)) {
                     return '일반건축물';
                 }
 
@@ -12858,7 +12871,7 @@
 
                 // 2) 복합건축물 명시 또는 복수 용도(오피스텔 + 판매/업무 등)
                 if (/복합\s*건축물|주상\s*복합/.test(mergedPurps)) return '복합건축물';
-                if (etcPurps.includes('오피스텔') && (etcPurps.includes('판매') || etcPurps.includes('업무'))) {
+                if (etcPurps.includes('오피스텔') && etcPurps.includes('판매')) {
                     return '복합건축물';
                 }
 
@@ -14094,6 +14107,63 @@
             return primaryCat;
         }
 
+        // 소방시설법 시행령 별표2 (PDF p.5·p.7):
+        // 건축물대장(건축법)상 바닥면적 500㎡ 미만 종교집회장은 '제2종근린생활시설'로 등재되나,
+        // 소방시설법상 바닥면적 합계 300㎡ 이상 종교집회장(교회·성당·사찰·기도원 등)은 '종교시설'에 해당
+        function isReligiousFacilityByFireLaw(mainPurps, etcPurps, bldNm, dongNm, totArea, flrItems, combinedContext = '') {
+            const RELIGION_RE = /종교시설|종교집회장|종교|교회|성당|사찰|기도원|예배당|수녀원|수도원|봉안당/;
+            const mainStr = String(mainPurps || '').trim();
+            const etcStr = String(etcPurps || '').trim();
+            const nameStr = `${bldNm || ''} ${dongNm || ''}`.trim();
+            const areaNum = parseFloat(String(totArea || '0').replace(/[^0-9.]/g, '')) || 0;
+
+            if (RELIGION_RE.test(mainStr)) return true;
+
+            const isCommOrEmpty = !mainStr || /근린생활|근생/.test(mainStr);
+            if (!isCommOrEmpty) return false;
+
+            let religionFlrArea = 0;
+            let totalNonRoofFlrArea = 0;
+            let hasReligionInFlr = false;
+            if (Array.isArray(flrItems) && flrItems.length > 0) {
+                flrItems.forEach(f => {
+                    const gb = String(f.flrGbCd || '').trim();
+                    const gbNm = String(f.flrGbCdNm || '').trim();
+                    if (gb === '30' || gbNm.includes('옥탑')) return;
+                    const fArea = parseFloat(String(f.area || '0').replace(/[^0-9.]/g, '')) || 0;
+                    const fPurps = `${f.mainPurpsCdNm || ''} ${f.etcPurps || ''}`.trim();
+                    totalNonRoofFlrArea += fArea;
+                    if (RELIGION_RE.test(fPurps)) {
+                        hasReligionInFlr = true;
+                        religionFlrArea += fArea;
+                    }
+                });
+            }
+
+            if (hasReligionInFlr && religionFlrArea >= 300) return true;
+
+            const hasReligionInEtc = RELIGION_RE.test(etcStr);
+            const hasReligionInName = RELIGION_RE.test(nameStr);
+            const hasReligionInCtx = RELIGION_RE.test(String(combinedContext || ''));
+            if (hasReligionInEtc || hasReligionInName || (!hasReligionInFlr && hasReligionInCtx)) {
+                if (hasReligionInFlr && religionFlrArea > 0 && religionFlrArea < 300) {
+                    if (hasReligionInName && areaNum >= 300) {
+                        const nonChurchCommercialArea = flrItems.reduce((acc, f) => {
+                            const fp = `${f.mainPurpsCdNm || ''} ${f.etcPurps || ''}`;
+                            if (!RELIGION_RE.test(fp) && /음식점|점포|소매점|슈퍼마켓|의원|약국|미용|이용원|세탁소|노래연습|당구장|PC방|고시원|학원/.test(fp)) {
+                                return acc + (parseFloat(String(f.area || '0').replace(/[^0-9.]/g, '')) || 0);
+                            }
+                            return acc;
+                        }, 0);
+                        if (nonChurchCommercialArea < totalNonRoofFlrArea * 0.5) return true;
+                    }
+                    return false;
+                }
+                if (areaNum >= 300 || areaNum === 0) return true;
+            }
+            return false;
+        }
+
         function evaluateSprinklerForFacilityModal(mainPurpsCdNm, etcPurps, useAprDay, grndFlrCnt, totArea, combinedContext, bldNameHint, ledgerType, archArea = 0, flrItems = null, extraMeta = null) {
             let ymd = parseInt(String(useAprDay || '').replace(/\D/g, '').substring(0, 8), 10) || 0;
             const isUnknownDate = (ymd < 19000101);
@@ -14132,6 +14202,10 @@
             let maxSubArea = 0;
             let maxSingleFlrArea = 0;
             let commAreaSum = 0;
+            let religionAreaSum = 0;
+            let cultureAreaSum = 0;
+            let sportsAreaSum = 0;
+            let nonAccessoryFlrAreaSum = 0;
             const flrAreaByKey = new Map();
 
             if (Array.isArray(flrItems) && flrItems.length > 0) {
@@ -14152,8 +14226,22 @@
                     } else if (area > maxSingleFlrArea) {
                         maxSingleFlrArea = area;
                     }
-                    if (/근린생활|의원|치과|한의원|음식점|고시원|소매점|학원|독서실|체력단련|산후조리|조산원/.test(pStr)) {
-                        commAreaSum += area;
+                    if (!isRoof) {
+                        if (/근린생활|의원|치과|한의원|음식점|고시원|소매점|학원|독서실|체력단련|산후조리|조산원/.test(pStr)) {
+                            commAreaSum += area;
+                        }
+                        if (/종교시설|종교집회장|종교|교회|성당|사찰|기도원|예배당|수녀원|수도원|봉안당/.test(pStr)) {
+                            religionAreaSum += area;
+                        }
+                        if (/문화\s*및\s*집회|문화집회|공연장|집회장|관람장|전시장|영화상영관|극장|예식장/.test(pStr)) {
+                            cultureAreaSum += area;
+                        }
+                        if (/운동시설|체육관|운동장|수영장|볼링장|골프|테니스장|탁구장|체력단련장|헬스장|당구장/.test(pStr)) {
+                            sportsAreaSum += area;
+                        }
+                        if (!/주차장|차고|기계실|전기실|발전실|변전실|펌프실|보일러실|물탱크|계단실|복도|화장실|창고|주택|사택|목사관|관리실|경비실/.test(pStr)) {
+                            nonAccessoryFlrAreaSum += area;
+                        }
                     }
                 });
                 flrAreaByKey.forEach((sumArea, flrKey) => {
@@ -14206,6 +14294,11 @@
                 flrUsageStrings,
                 flrItems
             );
+
+            // 근린생활시설로 등재된 300㎡ 이상 종교집회장(교회·성당·사찰 등) -> 소방시설법상 종교시설 보정
+            if ((primaryCat === 'comm' || !primaryCat) && isReligiousFacilityByFireLaw(primaryPurpsStr, etcPurpsStr, bldNameHint, dongNmMeta, totalAreaNum, flrItems, combinedContext)) {
+                primaryCat = 'religion';
+            }
 
             // 복합건축물 판별 (소방시설법 시행령 별표2: 1개 건축물에 2개 이상 주된 특정소방대상물 용도 혼재)
             // 부속용도(주차장·기계실·전기실·관리사무소·경비실·계단실·주민공동시설·경로당 등)는 복합 용도 산정에서 제외
@@ -14380,9 +14473,15 @@
                     (isCulture && /동물원|식물원|동·식물원/.test(subPurps)) ||
                     (isReligion && isWoodenStrct) ||
                     (isSports && /물놀이|수영장|워터파크/.test(subPurps));
-                if (!isExcludedFrom460 && totalAreaNum >= 460) {
+                // 소방시설법 시행령 별표4·별표7: '04.5.30 시행, 건물 전체 연면적이 아닌 '해당 용도 바닥면적 합계'(4.6㎡×100명=460㎡) 기준
+                const hasFlrDataFor460 = Array.isArray(flrItems) && flrItems.length > 0;
+                const specificUsageArea = isReligion ? religionAreaSum : (isCulture ? cultureAreaSum : sportsAreaSum);
+                const usageAreaFor460 = hasFlrDataFor460
+                    ? (specificUsageArea > 0 ? specificUsageArea : nonAccessoryFlrAreaSum)
+                    : totalAreaNum;
+                if (ymd >= 20040530 && !isExcludedFrom460 && usageAreaFor460 >= 460) {
                     const exclNote = isCulture ? ' (동·식물원 제외)' : (isReligion ? ' (주요구조부 목조 제외)' : ' (물놀이형·관람석 없는 운동시설 제외)');
-                    return { isInstalled: true, type: 'full', text: '스프링클러 전층 설치', detail: makeSpDetail(`${facLabel} 수용인원 100명(바닥면적 460㎡) 이상 모든 층${exclNote}`) };
+                    return { isInstalled: true, type: 'full', text: '스프링클러 전층 설치', detail: makeSpDetail(`${facLabel} ('04.5.30) 수용인원 100명(해당 용도 바닥면적 460㎡) 이상 모든 층${exclNote}`) };
                 }
                 if (ymd >= 19920728 && grndFlr >= 11) {
                     return { isInstalled: true, type: 'partial', text: '스프링클러 11층 이상 설치', detail: makeSpDetail(`${facLabel} ('92.7.28) 11층 이상인 것은 11층 이상의 층`) };
@@ -14392,8 +14491,10 @@
                     return { isInstalled: true, type: 'partial', text: '스프링클러 설치 (해당 층)', detail: makeSpDetail(`${facLabel} ${dtPrefix}지하층·무창층·4층 이상인 층이 바닥면적 1,000㎡ 이상인 경우 해당 층`) };
                 }
                 const unmetCRS = (ymd >= 20180128)
-                    ? `${facLabel} ('18.1.28) 6층 이상 또는 수용인원 100명(460㎡) 이상 모든 층`
-                    : `${facLabel} 수용인원 100명(460㎡) 이상 모든 층`;
+                    ? `${facLabel} ('18.1.28) 6층 이상 또는 ('04.5.30) 수용인원 100명(해당 용도 460㎡) 이상 모든 층`
+                    : (ymd >= 20040530
+                        ? `${facLabel} ('04.5.30) 수용인원 100명(해당 용도 460㎡) 이상 모든 층`
+                        : `${facLabel} ('84.7.1) 지하·무창·4층 이상 바닥면적 1,000㎡ 이상 해당 층`);
                 return { isInstalled: false, type: 'none', text: '', detail: makeSpDetail(unmetCRS) };
             }
 
@@ -14842,6 +14943,11 @@
                 flrItems
             );
 
+            // 근린생활시설로 등재된 300㎡ 이상 종교집회장(교회·성당·사찰 등) -> 소방시설법상 종교시설 보정
+            if ((primaryCat === 'comm' || !primaryCat) && isReligiousFacilityByFireLaw(primaryPurpsStr, etcPurpsStr, bldNameHint || it.bldNm || '', it.dongNm || '', totArea, flrItems, combinedContext)) {
+                primaryCat = 'religion';
+            }
+
             // 단독주택(다가구·다중주택 포함)은 특정소방대상물 미해당
             if (primaryCat === 'detached') {
                 return [];
@@ -14951,8 +15057,9 @@
             }
             if (spEval && spEval.text) {
                 const spLabel = spEval.text.includes('간이') ? '간이스프링클러설비' : '스프링클러설비';
+                const spStatusTxt = spEval.text.includes('(해당 층)') ? '⚠️ 스프링클러 확인필요 (해당 층)' : spEval.text;
                 const spDetailBody = String(spEval.detail || '').replace(/^적용기준:\s*/, '').trim();
-                const spCombined = spDetailBody ? `${spDetailBody} · ${spEval.text}` : spEval.text;
+                const spCombined = spDetailBody ? `${spDetailBody} · ${spStatusTxt}` : spStatusTxt;
                 addItem('extinguish', spLabel, spCombined);
             }
             if (!isGasFacility) {
@@ -15934,7 +16041,17 @@
                     return;
                 }
                 if (cleanSpText) {
-                    if (cleanSpText.includes('간이')) {
+                    if ((cleanSpText.includes('(해당 층)') || cleanSpText.includes('확인필요')) && mode !== 'confirmed_floor') {
+                        spCard.style.background = '#fffbeb';
+                        spCard.style.borderColor = '#f59e0b';
+                        spIcon.textContent = '⚠️';
+                        spPill.style.background = '#d97706';
+                        spPill.textContent = '확인필요';
+                        spText.style.color = '#92400e';
+                        spDetail.style.color = '#b45309';
+                        spText.textContent = '스프링클러 확인필요 (해당 층)';
+                        spDetail.textContent = finalDetail || '';
+                    } else if (cleanSpText.includes('간이')) {
                         spCard.style.background = '#f0fdfa';
                         spCard.style.borderColor = '#0d9488';
                         spIcon.textContent = '💧';
@@ -15942,6 +16059,8 @@
                         spPill.textContent = '간이스프링클러';
                         spText.style.color = '#0f766e';
                         spDetail.style.color = '#0f766e';
+                        spText.textContent = cleanSpText;
+                        spDetail.textContent = finalDetail || '';
                     } else {
                         spCard.style.background = '#ecfdf5';
                         spCard.style.borderColor = '#10b981';
@@ -15950,9 +16069,9 @@
                         spPill.textContent = '스프링클러 설치';
                         spText.style.color = '#065f46';
                         spDetail.style.color = '#047857';
+                        spText.textContent = cleanSpText;
+                        spDetail.textContent = finalDetail || '';
                     }
-                    spText.textContent = cleanSpText;
-                    spDetail.textContent = finalDetail || '';
                 } else if (mode === 'flr_unavailable') {
                     spCard.style.background = '#fffbeb';
                     spCard.style.borderColor = '#f59e0b';
@@ -16034,10 +16153,40 @@
                     }
                     return;
                 }
-                applySprinklerCardStyle(latestLawSp.text, latestLawSp.detail, 'final');
+                const evaluateSelectedFloorForPartialSp = () => {
+                    const txt = String(latestLawSp.text || '');
+                    if (!txt.includes('(해당 층)')) return false;
+                    const tbody = document.getElementById('bldLedgerFloorBody');
+                    if (!tbody) return false;
+                    const hlRows = Array.from(tbody.querySelectorAll('tr.is-flr-highlighted'));
+                    if (hlRows.length === 0) return false;
+                    // 동일 층(B1, F4 등) 여러 행의 바닥면적 합산 맵 계산
+                    const areaByGroup = new Map();
+                    tbody.querySelectorAll('tr[data-flr-group]').forEach(r => {
+                        const grp = r.getAttribute('data-flr-group') || '';
+                        const a = parseFloat(r.getAttribute('data-flr-area') || '0') || 0;
+                        if (grp) areaByGroup.set(grp, (areaByGroup.get(grp) || 0) + a);
+                    });
+                    const isAptStrict = String(latestLawSp.detail || '').includes('공동주택') && !/연립|다세대|기숙사/.test(`${it.mainPurpsCdNm || ''} ${it.etcPurps || ''}`);
+                    return hlRows.some(r => {
+                        const isRoof = r.getAttribute('data-flr-roof') === '1';
+                        if (isRoof) return false;
+                        const isSub = r.getAttribute('data-flr-sub') === '1';
+                        const flrNum = parseFloat(r.getAttribute('data-flr-num') || '0') || 0;
+                        const grp = r.getAttribute('data-flr-group') || '';
+                        const grpArea = areaByGroup.get(grp) || (parseFloat(r.getAttribute('data-flr-area') || '0') || 0);
+                        if (grpArea < 1000) return false;
+                        if (isAptStrict) return (!isSub && flrNum >= 4);
+                        return (isSub || flrNum >= 4);
+                    });
+                };
+                const isFloorConfirmed = evaluateSelectedFloorForPartialSp();
+                applySprinklerCardStyle(latestLawSp.text, latestLawSp.detail, isFloorConfirmed ? 'confirmed_floor' : 'final');
                 if (currentFacilitySelectedBld && currentFacilitySelectedBld.item === it) {
                     currentFacilitySelectedBld.sprinklerText = latestLawSp.text;
                     currentFacilitySelectedBld.sprinklerDetail = latestLawSp.detail;
+                    currentFacilitySelectedBld.sprinklerConfirmedFloor = isFloorConfirmed;
+                    currentFacilitySelectedBld.refreshPartialFloorSprinkler = renderCombinedSprinklerCard;
                 }
             };
 
@@ -16177,10 +16326,15 @@
                                 purpDisplay = ePurp.includes(mPurp) ? ePurp : `${mPurp}(${ePurp})`;
                             }
                             const fArea = formatAreaVal(f.area, false);
+                            const fAreaNum = parseFloat(String(f.area || '0').replace(/[^0-9.]/g, '')) || 0;
+                            const fFlrNoNum = parseFloat(f.flrNo || '0') || (String(flrNoNm).match(/(\d+)/) ? parseFloat(String(flrNoNm).match(/(\d+)/)[1]) : 0);
+                            const fIsSub = (String(f.flrGbCd || '').trim() === '10' || gbNm.includes('지하'));
+                            const fIsRoof = (String(f.flrGbCd || '').trim() === '30' || gbNm.includes('옥탑'));
+                            const fFlrKey = fIsRoof ? `R${fFlrNoNum}` : `${fIsSub ? 'B' : 'F'}${fFlrNoNum}`;
                             const rowKey = `${idx}|${gbNm}|${flrNoNm}|${fArea}`;
                             const isHl = savedHighlightSet && savedHighlightSet.has(rowKey);
                             return `
-                                <tr data-flr-key="${rowKey.replace(/"/g, '&quot;')}"${isHl ? ' class="is-flr-highlighted"' : ''}>
+                                <tr data-flr-key="${rowKey.replace(/"/g, '&quot;')}" data-flr-group="${fFlrKey}" data-flr-sub="${fIsSub ? '1' : '0'}" data-flr-roof="${fIsRoof ? '1' : '0'}" data-flr-num="${fFlrNoNum}" data-flr-area="${fAreaNum}"${isHl ? ' class="is-flr-highlighted"' : ''}>
                                     <td>${gbNm}</td>
                                     <td>${flrNoNm}</td>
                                     <td>${fStrct}</td>
@@ -18758,6 +18912,14 @@
                         if (cTarget) { cTarget.style.height = 'auto'; cTarget.style.maxHeight = 'none'; cTarget.style.minHeight = '0'; cTarget.style.flex = 'none'; cTarget.style.overflow = 'visible'; cTarget.style.width = `${fullWidth}px`; cTarget.style.padding = '8px 6px'; }
                         if (cReport) { cReport.style.height = 'auto'; cReport.style.maxHeight = 'none'; cReport.style.minHeight = '0'; cReport.style.flex = 'none'; cReport.style.overflow = 'visible'; }
                         if (cTable) { cTable.style.height = 'auto'; cTable.style.maxHeight = 'none'; cTable.style.minHeight = '0'; cTable.style.flex = 'none'; cTable.style.overflow = 'visible'; }
+                        clonedDoc.querySelectorAll('.btn-add, .btn-del').forEach(btn => {
+                            const parent = btn.parentElement;
+                            if (parent && parent.querySelector('.btn-add') && parent.querySelector('.btn-del')) {
+                                parent.style.setProperty('display', 'none', 'important');
+                            } else {
+                                btn.style.setProperty('display', 'none', 'important');
+                            }
+                        });
                         clonedDoc.querySelectorAll('.smart-textarea').forEach(ta => ta.style.display = 'none');
                         clonedDoc.querySelectorAll('.smart-overlay').forEach(ov => { ov.style.opacity = '1'; ov.style.display = 'flex'; });
                     }
@@ -18951,6 +19113,61 @@
             }
         }
 
+        // 사상자 이송현황 입력 텍스트 길이에 맞춰 각 열 너비를 좌우로 유동 확장
+        const CASUALTY_COL_MIN_WIDTHS = {
+            name: 110,
+            gender: 110,
+            loc: 110,
+            symptom: 130,
+            hosp: 110,
+            remarks: 110
+        };
+        let _casMeasureSpan = null;
+        function measureCasualtyInputTextWidth(inp) {
+            const s = String((inp && inp.value) || '');
+            if (!s) return 0;
+            if (!_casMeasureSpan) {
+                _casMeasureSpan = document.createElement('span');
+                _casMeasureSpan.style.cssText = 'position:fixed;left:-9999px;top:-9999px;visibility:hidden;white-space:pre;pointer-events:none;padding:0;margin:0;border:0;';
+                document.body.appendChild(_casMeasureSpan);
+            }
+            if (inp && window.getComputedStyle) {
+                const cs = window.getComputedStyle(inp);
+                _casMeasureSpan.style.fontFamily = cs.fontFamily;
+                _casMeasureSpan.style.fontSize = cs.fontSize;
+                _casMeasureSpan.style.fontWeight = cs.fontWeight;
+                _casMeasureSpan.style.letterSpacing = cs.letterSpacing;
+            } else {
+                _casMeasureSpan.style.font = "700 12px 'Pretendard', -apple-system, sans-serif";
+            }
+            _casMeasureSpan.textContent = s;
+            const rectW = Math.ceil(_casMeasureSpan.getBoundingClientRect().width);
+            // iOS/WebKit 입력창 내부 패딩·테두리·커서 여유폭(+24px) 확보하여 끝글자 잘림 완전 차단
+            return rectW + 24;
+        }
+        function syncCasualtyColumnWidths() {
+            const tbl = document.getElementById('casualtyMainTable');
+            if (!tbl) return;
+            Object.entries(CASUALTY_COL_MIN_WIDTHS).forEach(([colKey, baseW]) => {
+                const inputs = tbl.querySelectorAll(`.cas-in-${colKey}`);
+                let maxTextW = 0;
+                inputs.forEach(inp => {
+                    const w = measureCasualtyInputTextWidth(inp);
+                    if (w > maxTextW) maxTextW = w;
+                });
+                const targetW = Math.max(baseW, maxTextW);
+                const th = tbl.querySelector(`th[data-cas-col="${colKey}"]`);
+                if (th) {
+                    th.style.width = `${targetW}px`;
+                    th.style.minWidth = `${targetW}px`;
+                }
+                inputs.forEach(inp => {
+                    inp.style.width = '100%';
+                    inp.style.minWidth = (maxTextW > baseW) ? `${maxTextW - 2}px` : '0';
+                });
+            });
+        }
+
         function renderCasualtyTable() {
             if (!casualtyTableBody) return;
             casualtyTableBody.innerHTML = '';
@@ -18969,18 +19186,18 @@
 
                 tr.innerHTML = `
                     <td class="td-cas-no">${rowNo}</td>
-                    <td><input type="text" class="cas-tbl-input cas-in-name" value="${row.name || ''}" placeholder="이름" autocomplete="off"></td>
-                    <td><input type="text" class="cas-tbl-input cas-in-gender" value="${row.genderAge || ''}" placeholder="남성/30대" autocomplete="off"></td>
-                    <td><input type="text" class="cas-tbl-input cas-in-loc" value="${row.location || ''}" placeholder="발견장소" autocomplete="off"></td>
+                    <td><input type="text" size="1" class="cas-tbl-input cas-in-name" value="${row.name || ''}" placeholder="이름" autocomplete="off"></td>
+                    <td><input type="text" size="1" class="cas-tbl-input cas-in-gender" value="${row.genderAge || ''}" placeholder="남성/30대" autocomplete="off"></td>
+                    <td><input type="text" size="1" class="cas-tbl-input cas-in-loc" value="${row.location || ''}" placeholder="발견장소" autocomplete="off"></td>
                     <td class="cas-cell-toggle ${isCrit ? 'is-checked-critical' : ''}" data-sev="critical" title="긴급 선택">${isCrit ? '✓' : ''}</td>
                     <td class="cas-cell-toggle ${isUrg ? 'is-checked-urgent' : ''}" data-sev="urgent" title="응급 선택">${isUrg ? '✓' : ''}</td>
                     <td class="cas-cell-toggle ${isNonUrg ? 'is-checked-nonurgent' : ''}" data-sev="nonUrgent" title="비응급 선택">${isNonUrg ? '✓' : ''}</td>
                     <td class="cas-cell-toggle ${isDead ? 'is-checked-dead' : ''}" data-sev="dead" title="사망 선택">${isDead ? '✓' : ''}</td>
-                    <td><input type="text" class="cas-tbl-input cas-in-symptom" value="${row.symptom || ''}" placeholder="주증상" autocomplete="off"></td>
+                    <td><input type="text" size="1" class="cas-tbl-input cas-in-symptom" value="${row.symptom || ''}" placeholder="주증상" autocomplete="off"></td>
                     <td class="cas-cell-toggle ${isTrans ? 'is-checked-trans' : ''}" data-trans="transported" title="이송 선택">${isTrans ? '✓' : ''}</td>
                     <td class="cas-cell-toggle ${isNotTrans ? 'is-checked-not-trans' : ''}" data-trans="notTransported" title="미이송 선택">${isNotTrans ? '✓' : ''}</td>
-                    <td><input type="text" class="cas-tbl-input cas-in-hosp" value="${row.hospital || ''}" placeholder="병원명" autocomplete="off"></td>
-                    <td><input type="text" class="cas-tbl-input cas-in-remarks" value="${row.remarks || ''}" placeholder="비고" autocomplete="off"></td>
+                    <td><input type="text" size="1" class="cas-tbl-input cas-in-hosp" value="${row.hospital || ''}" placeholder="병원명" autocomplete="off"></td>
+                    <td><input type="text" size="1" class="cas-tbl-input cas-in-remarks" value="${row.remarks || ''}" placeholder="비고" autocomplete="off"></td>
                     <td class="cas-no-print"><button type="button" class="cas-del-row-btn" title="해당 행 삭제">&times;</button></td>
                 `;
 
@@ -18988,6 +19205,7 @@
                 const nameInp = tr.querySelector('.cas-in-name');
                 nameInp.addEventListener('input', (e) => {
                     row.name = e.target.value;
+                    syncCasualtyColumnWidths();
                     calculateCasualtyStats();
                     saveAppState();
                 });
@@ -18998,6 +19216,7 @@
                         if (masked && masked !== nameInp.value) {
                             nameInp.value = masked;
                             row.name = masked;
+                            syncCasualtyColumnWidths();
                             calculateCasualtyStats();
                             saveAppState();
                         }
@@ -19009,27 +19228,32 @@
                 genderInp.addEventListener('input', (e) => {
                     row.genderAge = e.target.value;
                     updateGenderInputStyle(genderInp, row.genderAge);
+                    syncCasualtyColumnWidths();
                     calculateCasualtyStats();
                     saveAppState();
                 });
 
                 tr.querySelector('.cas-in-loc').addEventListener('input', (e) => {
                     row.location = e.target.value;
+                    syncCasualtyColumnWidths();
                     calculateCasualtyStats();
                     saveAppState();
                 });
                 tr.querySelector('.cas-in-symptom').addEventListener('input', (e) => {
                     row.symptom = e.target.value;
+                    syncCasualtyColumnWidths();
                     calculateCasualtyStats();
                     saveAppState();
                 });
                 tr.querySelector('.cas-in-hosp').addEventListener('input', (e) => {
                     row.hospital = e.target.value;
+                    syncCasualtyColumnWidths();
                     calculateCasualtyStats();
                     saveAppState();
                 });
                 tr.querySelector('.cas-in-remarks').addEventListener('input', (e) => {
                     row.remarks = e.target.value;
+                    syncCasualtyColumnWidths();
                     calculateCasualtyStats();
                     saveAppState();
                 });
@@ -19081,6 +19305,7 @@
 
                 casualtyTableBody.appendChild(tr);
             });
+            syncCasualtyColumnWidths();
 
 
         }
@@ -19145,14 +19370,15 @@
                                 const cWrap = clonedDoc.querySelector('.casualty-table-wrap');
                                 const cTable = clonedDoc.getElementById('casualtyMainTable');
                                 if (cModal) { cModal.style.width = 'auto'; cModal.style.maxWidth = 'none'; cModal.style.height = 'auto'; cModal.style.maxHeight = 'none'; cModal.style.overflow = 'visible'; }
-                                if (cTarget) { cTarget.style.width = '940px'; cTarget.style.maxWidth = '940px'; cTarget.style.minWidth = '940px'; cTarget.style.height = 'auto'; cTarget.style.maxHeight = 'none'; cTarget.style.overflow = 'visible'; cTarget.style.padding = '16px 14px'; cTarget.style.background = '#ffffff'; }
-                                if (cWrap) { cWrap.style.width = '100%'; cWrap.style.height = 'auto'; cWrap.style.maxHeight = 'none'; cWrap.style.overflow = 'visible'; cWrap.style.border = '1.5px solid #0f172a'; }
-                                if (cTable) { cTable.style.width = '100%'; cTable.style.minWidth = '0'; cTable.style.maxWidth = '100%'; }
+                                if (cTarget) { cTarget.style.width = 'max-content'; cTarget.style.maxWidth = 'none'; cTarget.style.minWidth = '1060px'; cTarget.style.height = 'auto'; cTarget.style.maxHeight = 'none'; cTarget.style.overflow = 'visible'; cTarget.style.padding = '16px 14px'; cTarget.style.background = '#ffffff'; }
+                                if (cWrap) { cWrap.style.width = 'max-content'; cWrap.style.minWidth = '100%'; cWrap.style.height = 'auto'; cWrap.style.maxHeight = 'none'; cWrap.style.overflow = 'visible'; cWrap.style.border = '1.5px solid #0f172a'; }
+                                if (cTable) { cTable.style.width = 'max-content'; cTable.style.minWidth = '100%'; cTable.style.maxWidth = 'none'; }
                                 clonedDoc.querySelectorAll('.cas-no-print').forEach(el => el.remove());
                                 clonedDoc.querySelectorAll('.cas-tbl-input').forEach(inp => {
                                     const div = clonedDoc.createElement('div');
                                     div.textContent = inp.value || '';
-                                    div.style.cssText = 'width: 100%; min-height: 24px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; text-align: center; color: ' + (inp.style.color || '#0f172a') + ';';
+                                    const minW = inp.style.minWidth || '0px';
+                                    div.style.cssText = 'width: 100%; min-width: ' + minW + '; min-height: 24px; padding: 0 4px; white-space: nowrap; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; text-align: center; color: ' + (inp.style.color || '#0f172a') + ';';
                                     inp.parentNode.replaceChild(div, inp);
                                 });
                             }
