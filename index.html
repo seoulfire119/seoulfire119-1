@@ -1839,6 +1839,31 @@
             transform: scale(0.99);
         }
 
+        .hwp-report-top-btn {
+            width: 100%;
+            height: 35px;
+            background: #7c3aed;
+            color: #ffffff;
+            border: none;
+            border-radius: 7px;
+            font-size: 12.5px;
+            font-weight: 800;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            box-shadow: 0 1px 3px rgba(124, 58, 237, 0.28);
+            transition: background 0.15s, transform 0.05s;
+            flex-shrink: 0;
+        }
+        .hwp-report-top-btn:hover {
+            background: #6d28d9;
+        }
+        .hwp-report-top-btn:active {
+            transform: scale(0.99);
+        }
+
         /* 건축물 및 시설물 현황정보 모달 스타일 */
         .modal-facility-content {
             background: #f1f5f9;
@@ -12790,7 +12815,14 @@
                 const isAptComplexMix = !isProtectedSingleMain && ledgerMajorCats.has('apt') && ledgerMajorCats.size >= 2;
                 const nonCommMajorCount = [...ledgerMajorCats].filter(c => c !== 'comm').length;
                 const isLargeMultiUseComplex = !isProtectedSingleMain && totArea >= 5000 && ledgerMajorCats.size >= 3 && nonCommMajorCount >= 2;
-                if (!isSeparateAuxDong && !hasSingleHouseOnly && (isExplicitComplexName || isAptComplexMix || isLargeMultiUseComplex)) {
+                const hasOfficetelHint = /오피스텔/.test(`${bldNm} ${dongNm} ${etcPurps} ${mainPurps}`)
+                    || (Array.isArray(flrItems) && flrItems.some(f => /오피스텔/.test(`${f.mainPurpsCdNm || ''} ${f.etcPurps || ''}`)));
+                const isReligiousHit = isReligiousFacilityByFireLaw(mainPurps, etcPurps, bldNm, dongNm, totArea, flrItems, combinedContext);
+                const isOfficeOrSalesMultiUse = !isProtectedSingleMain && !hasOfficetelHint && !isReligiousHit &&
+                    (['office', 'sales'].includes(mainPurpsCat) && ledgerMajorCats.size >= 2);
+                const isCommWithOfficeOrSales = !isProtectedSingleMain && !hasOfficetelHint && !isReligiousHit &&
+                    (mainPurpsCat === 'comm' && (ledgerMajorCats.has('office') || ledgerMajorCats.has('sales')));
+                if (!isSeparateAuxDong && !hasSingleHouseOnly && (isExplicitComplexName || isAptComplexMix || isLargeMultiUseComplex || isOfficeOrSalesMultiUse || isCommWithOfficeOrSales)) {
                     return '복합건축물';
                 }
 
@@ -16188,9 +16220,8 @@
                     }
                     spPill.textContent = pillText;
                     spText.textContent = finalText;
-                    const dbSummary = `소방청 숙박 DB(${m.objNm || '확인됨'}): 일반(H:${fmtYn(m.sprklHYn)}/AV:${fmtYn(m.sprklAvYn)}), 간이(H:${fmtYn(m.spskHYn)}/AV:${fmtYn(m.spskAvYn)}), 조기진압(H:${fmtYn(m.frspnSprklHYn)}/AV:${fmtYn(m.frspnSprklAvYn)})`;
-                    const lawSummary = `법령판정: ${latestLawSp.text || '미해당'}${latestLawSp.detail ? ' · ' + latestLawSp.detail : ''}`;
-                    const finalDetail = `${dbSummary} | ${lawSummary}`;
+                    const dbSummary = `소방청 특정소방대상물소방시설정보 숙박 DB(${m.objNm || '확인됨'})`;
+                    const finalDetail = dbSummary;
                     spDetail.textContent = finalDetail;
                     if (currentFacilitySelectedBld && currentFacilitySelectedBld.item === it) {
                         currentFacilitySelectedBld.sprinklerText = finalText;
@@ -16245,6 +16276,7 @@
             renderCombinedSprinklerCard();
             currentFacilitySelectedBld = {
                 item: it,
+                bldName: (bldNm || bldNameHint || '').trim(),
                 ledgerType: ledgerType || '',
                 sprinklerText: lawEval.text || '',
                 sprinklerDetail: lawEval.detail || '',
@@ -16480,7 +16512,7 @@
                 const finalSpDetail = filteredFlr.length > 0 ? (refinedLawEval.detail || '') : (refinedLawEval.text ? refinedLawEval.detail : (refinedLawEval.detail || lawEval.detail || ''));
                 latestLawSp = { text: finalSpText, detail: finalSpDetail };
                 renderCombinedSprinklerCard();
-                renderFireFacilitiesPanel(evaluateAllFireFacilities(it, ledgerType, effectiveContext, effectiveBldName, filteredFlr, { text: finalSpText, detail: finalSpDetail }));
+                renderFireFacilitiesPanel(evaluateAllFireFacilities(it, refinedLedgerType, effectiveContext, effectiveBldName, filteredFlr, { text: finalSpText, detail: finalSpDetail }));
             });
 
             // (B) 용도지역 / 용도지구 / 구역: 층별현황 소켓 우선 확보 후 150ms 뒤 병렬 조회
