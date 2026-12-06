@@ -5891,7 +5891,11 @@
                         ? `${Number(a["연면적"]).toLocaleString()} ㎡`
                         : (a["연면적"] || "-");
 
+                    const platformRaw = String(a["승강장유형"] || "").trim();
+                    const platformLabel = platformRaw ? (platformRaw.endsWith("승강장") ? platformRaw : `${platformRaw} 승강장`) : "-";
                     const archItems = [
+                        { label: "승강장 유형", value: platformLabel },
+                        { label: "역사 형식", value: a["형식"] || "-" },
                         { label: "층수", value: a["층수"] || "-" },
                         { label: "연면적", value: areaFormatted },
                         { label: "개통일", value: a["개통일"] || "-" },
@@ -13616,7 +13620,11 @@
             if (st.arch) {
                 const a = st.arch;
                 const areaFormatted = a["연면적"] && !isNaN(Number(a["연면적"])) ? `${Number(a["연면적"]).toLocaleString()} ㎡` : (a["연면적"] || "-");
+                const platformRaw = String(a["승강장유형"] || "").trim();
+                const platformLabel = platformRaw ? (platformRaw.endsWith("승강장") ? platformRaw : `${platformRaw} 승강장`) : "-";
                 const archItems = [
+                    { label: "승강장 유형", value: platformLabel },
+                    { label: "역사 형식", value: a["형식"] || "-" },
                     { label: "층수", value: a["층수"] || "-" },
                     { label: "연면적", value: areaFormatted },
                     { label: "개통일", value: a["개통일"] || "-" },
@@ -15747,6 +15755,7 @@
 
         let currentLotBuildingMatches = [];
         let currentFacilitySelectedBld = null;
+        let currentFacilitySelectedSubway = null;
         const bldHighlightedFloorsMap = new Map();
         let currentRenderedBldKey = '';
         let lastRenderedBldQuery = '';
@@ -17161,15 +17170,22 @@
             const subwayResultEl = document.getElementById('facilitySubwayResultContainer');
             const bldResultEl = document.getElementById('facilityBuildingResultContainer');
 
+            const applySubwayBtn = document.getElementById('applyFacilitySubwayToReportBtn');
             if (m.kind === 'building') {
+                currentFacilitySelectedSubway = null;
+                if (applySubwayBtn) applySubwayBtn.style.display = 'none';
                 return await renderBuildingDetailInFacility(m, siblingMatches, userSelectedDong);
             } else if (m.kind === 'subway' || m.isSubway) {
                 currentFacilitySelectedBld = null;
+                currentFacilitySelectedSubway = m.item || null;
                 if (resultEl) resultEl.style.display = 'none';
                 if (bldResultEl) bldResultEl.style.display = 'none';
                 if (subwayResultEl) subwayResultEl.style.display = 'flex';
+                if (applySubwayBtn) applySubwayBtn.style.display = 'inline-flex';
                 renderSubwayDetailInFacility(m.item);
             } else {
+                currentFacilitySelectedSubway = null;
+                if (applySubwayBtn) applySubwayBtn.style.display = 'none';
                 if (subwayResultEl) subwayResultEl.style.display = 'none';
                 if (bldResultEl) bldResultEl.style.display = 'none';
                 if (resultEl) resultEl.style.display = 'flex';
@@ -18781,6 +18797,34 @@
                 });
             }
 
+            // 층별 컬럼 수 및 건축물 용도칸 여부 사전 계산 (옥상 회색칸 너비 동기화용)
+            let maxTierCols = 1;
+            const visibleFloors = floorState.floors.filter(fl => isFloorInRange(fl.floor));
+            const activeUsageMap = floorState.syncAllRooms ? getAvailableBldFloorUsageMap() : null;
+
+            visibleFloors.forEach(fl => {
+                const rooms = fl.rooms ? fl.rooms.filter((rm, rIdx) => rm.isBldUsage ? true : isRoomInRange(rm.name, rIdx)) : [];
+                if (rooms.length > 0) {
+                    const hasNamedRoom = rooms.some(r => r.name && !r.isBldUsage);
+                    if (hasNamedRoom) {
+                        const colsForThisFloor = Math.min(5, rooms.length);
+                        if (colsForThisFloor > maxTierCols) maxTierCols = colsForThisFloor;
+                    }
+                }
+            });
+
+            const showUsageColGlobal = !!(floorState.syncAllRooms && activeUsageMap);
+            let rooftopHdrWidthCss = 'width: 50px; flex-shrink: 0;';
+            if (showUsageColGlobal) {
+                rooftopHdrWidthCss = 'width: calc(100% / 6); flex: 0 0 calc(100% / 6);';
+            } else if (maxTierCols === 1) {
+                rooftopHdrWidthCss = 'width: 44px; flex-shrink: 0;';
+            } else if (maxTierCols === 2) {
+                rooftopHdrWidthCss = 'width: 40px; flex-shrink: 0;';
+            } else if (maxTierCols === 3) {
+                rooftopHdrWidthCss = 'width: 36px; flex-shrink: 0;';
+            }
+
             // 2. 옥상층 행 (부분설정 범위에 최상층이 포함될 때 또는 부분설정 비활성화 시 표시)
             const maxFloorNum = floorState.floors.length > 0 ? floorState.floors[0].floor : 5;
             const showRooftopRow = !floorState.partialSetting?.enabled || isFloorInRange(maxFloorNum);
@@ -18796,7 +18840,7 @@
                     </div>
                     <div style="flex: 1; display: flex; min-width: 0; box-sizing: border-box;">
                         ${floorState.hasRooftop ? `
-                            <div id="hdr-rooftop" style="width: 50px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-weight: 900; border-right: 1.5px solid #0f172a; cursor: pointer; box-sizing: border-box; background: ${floorState.rooftop.isFire ? '#dc2626; color: #ffffff;' : '#e2e8f0; color: #0f172a;'}">
+                            <div id="hdr-rooftop" style="${rooftopHdrWidthCss} display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-weight: 900; border-right: 1.5px solid #0f172a; cursor: pointer; box-sizing: border-box; background: ${floorState.rooftop.isFire ? '#dc2626; color: #ffffff;' : '#e2e8f0; color: #0f172a;'}">
                                 <span style="font-size: 11px; font-weight: 900;">옥상</span>
                                 ${floorState.rooftop.isFire ? FIRE_ICON_SVG : ''}
                             </div>
@@ -18831,21 +18875,6 @@
             }
 
             // 3. 층별 행 렌더링
-            let maxTierCols = 1;
-            const visibleFloors = floorState.floors.filter(fl => isFloorInRange(fl.floor));
-
-            const activeUsageMap = floorState.syncAllRooms ? getAvailableBldFloorUsageMap() : null;
-
-            visibleFloors.forEach(fl => {
-                const rooms = fl.rooms ? fl.rooms.filter((rm, rIdx) => rm.isBldUsage ? true : isRoomInRange(rm.name, rIdx)) : [];
-                if (rooms.length > 0) {
-                    const hasNamedRoom = rooms.some(r => r.name && !r.isBldUsage);
-                    if (hasNamedRoom) {
-                        const colsForThisFloor = Math.min(5, rooms.length);
-                        if (colsForThisFloor > maxTierCols) maxTierCols = colsForThisFloor;
-                    }
-                }
-            });
 
             const floorCount = visibleFloors.length;
             visibleFloors.forEach((fl, idx) => {
