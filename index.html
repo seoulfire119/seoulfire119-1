@@ -1520,6 +1520,7 @@
             width: 100%;
             min-height: 38px;
             height: 100%;
+            cursor: text;
             box-sizing: border-box;
             font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
         }
@@ -1557,9 +1558,9 @@
         }
         .smart-textarea {
             grid-area: 1 / 1 / 2 / 2;
+            align-self: center;
             width: 100%;
-            height: 100%;
-            min-height: 38px;
+            min-height: 26px;
             padding: 4px 3px;
             margin: 0;
             background: transparent;
@@ -17849,15 +17850,16 @@
                 const flowH = flowEl ? flowEl.offsetHeight : 0;
                 const textScrollH = textarea.scrollHeight;
                 
-                const contentH = Math.max(flowH + 10, textScrollH);
-                const targetH = Math.max(38, contentH);
+                const contentH = Math.max(flowH + 8, textScrollH);
+                const cellMinH = Math.max(38, contentH);
+                const textareaH = Math.max(26, contentH);
 
-                textarea.style.height = targetH + 'px';
-                overlay.style.minHeight = targetH + 'px';
+                textarea.style.height = textareaH + 'px';
+                overlay.style.minHeight = cellMinH + 'px';
 
                 const container = textarea.closest('.smart-input-container');
                 if (container) {
-                    container.style.minHeight = targetH + 'px';
+                    container.style.minHeight = cellMinH + 'px';
                     container.style.height = '100%';
                 }
 
@@ -17901,6 +17903,22 @@
                     autoResize();
                 }
             });
+
+            const smartContainer = textarea.closest('.smart-input-container');
+            if (smartContainer && !smartContainer.dataset.smartFocusBound) {
+                smartContainer.dataset.smartFocusBound = '1';
+                const focusTextareaAtEnd = (e) => {
+                    if (e.target === textarea) return;
+                    if (e.type === 'mousedown') e.preventDefault();
+                    textarea.focus();
+                    try {
+                        const len = textarea.value.length;
+                        textarea.setSelectionRange(len, len);
+                    } catch (_) {}
+                };
+                smartContainer.addEventListener('mousedown', focusTextareaAtEnd);
+                smartContainer.addEventListener('click', focusTextareaAtEnd);
+            }
 
             autoResize();
             requestAnimationFrame(autoResize);
