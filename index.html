@@ -12536,6 +12536,23 @@
                 return { isInstalled: false, type: 'none', text: '', detail: '근린생활시설 - 6층 미만 및 각 층 바닥면적(1,000㎡) 기준 미달로 설치 의무 제외' };
             }
 
+            // [지하상가] (판매시설보다 우선 판정 - PDF p.33 연면적 1,000㎡ 이상)
+            const isUndergroundMallLegacy = !/터널/.test(rawPurps) && (
+                /지하상가|지하도상가|지하쇼핑센터|지하쇼핑몰|지하가/.test(rawPurps) ||
+                (grndFlr === 0 && ugrndFlr >= 1 && (isSales || /판매시설|상점|점포|상가|지하도/.test(rawPurps)))
+            );
+            if (isUndergroundMallLegacy) {
+                if (totArea >= 1000) {
+                    return {
+                        isInstalled: true,
+                        type: 'regular',
+                        text: '스프링클러 전층 설치',
+                        detail: '[적용기준: 지하상가 연면적 1,000㎡ 이상 (터널 제외)]'
+                    };
+                }
+                return { isInstalled: false, type: 'none', text: '', detail: '지하상가 - 연면적 1,000㎡ 미만 설치 의무 제외' };
+            }
+
             // [판매시설 / 운수시설]
             if (isSales || isTransport) {
                 const facNm = isSales ? '판매시설' : '운수시설';
@@ -12944,7 +12961,14 @@
                     if (mainPurps === '업무시설' || /업무/.test(mainPurps)) {
                         return /오피스텔/.test(mergedPurps) ? '오피스텔' : '업무시설';
                     }
-                    if (mainPurps === '판매시설' || /판매/.test(mainPurps)) return '판매시설';
+                    if (mainPurps === '판매시설' || /판매/.test(mainPurps)) {
+                        const ugrndCnt = parseInt(bestItem.ugrndFlrCnt || '0', 10) || 0;
+                        const isUgMall = !/터널/.test(mergedPurps) && (
+                            /지하상가|지하도상가|지하쇼핑센터|지하쇼핑몰|지하가/.test(`${mergedPurps} ${combinedContext || ''}`) ||
+                            (grnd === 0 && ugrndCnt >= 1)
+                        );
+                        return isUgMall ? '지하상가' : '판매시설';
+                    }
                     if (mainPurps === '운수시설' || /운수/.test(mainPurps)) return '운수시설';
                     if (mainPurps === '운동시설' || /운동/.test(mainPurps)) return '운동시설';
                     if (/문화\s*및\s*집회|문화/.test(mainPurps)) return '문화및집회시설';
@@ -12983,6 +13007,7 @@
                 if (/노유자시설/.test(mergedPurps)) return '노유자시설';
                 if (/숙박시설|호텔|모텔|콘도|여관/.test(mergedPurps)) return '숙박시설';
                 if (/문화\s*및\s*집회|집회시설|공연장|영화관/.test(mergedPurps)) return '문화및집회시설';
+                if (/지하상가|지하도상가|지하쇼핑센터|지하쇼핑몰|지하가/.test(mergedPurps) && !/터널/.test(mergedPurps)) return '지하상가';
                 if (/판매시설|백화점|대형마트|쇼핑몰/.test(mergedPurps)) return '판매시설';
                 if (/운수시설|터미널/.test(mergedPurps)) return '운수시설';
                 if (/운동시설|체육관/.test(mergedPurps)) return '운동시설';
@@ -14403,7 +14428,11 @@
             const isMilitary = (primaryCat === 'military');
             const isPower = (primaryCat === 'power');
             const isDetached = (primaryCat === 'detached');
-            const isUndergroundMall = /지하상가|지하가/.test(`${primaryPurpsStr} ${etcPurpsStr}`) && !/터널/.test(subPurps);
+            const undergroundMallCtx = `${primaryPurpsStr} ${etcPurpsStr} ${bldNameHint || ''} ${dongNmFromMeta || ''} ${flrUsageStrings || ''} ${ledgerTypeStr || ''}`;
+            const isUndergroundMall = (
+                /지하상가|지하도상가|지하쇼핑센터|지하쇼핑몰|지하가/.test(undergroundMallCtx) ||
+                (grndFlr === 0 && ugrndFlr >= 1 && (primaryCat === 'sales' || /판매시설|상점|점포|상가|지하도/.test(undergroundMallCtx)))
+            ) && !/터널/.test(undergroundMallCtx);
             const isWoodenStrct = /목구조|일반목구조|통나무구조|목조/.test(`${strctStr} ${combinedContext || ''}`);
 
             // 0. 단독주택 (다가구·다중주택 포함) — 특정소방대상물 스프링클러 의무대상 미해당
@@ -15046,7 +15075,10 @@
             const isCemetery = (primaryCat === 'cemetery');
             const isTourism = (primaryCat === 'tourism');
             const isFuneral = (primaryCat === 'funeral');
-            const isUndergroundMall = /지하상가|지하가/.test(`${primaryPurpsStr} ${etcPurpsStr}`) && !/터널/.test(subPurps);
+            const isUndergroundMall = (
+                /지하상가|지하도상가|지하쇼핑센터|지하쇼핑몰|지하가/.test(fullCtx) ||
+                (grndFlr === 0 && ugrndFlr >= 1 && (primaryCat === 'sales' || /판매시설|상점|점포|상가|지하도/.test(fullCtx)))
+            ) && !/터널/.test(fullCtx);
             const isTraditionalMarket = isSales && /전통시장/.test(fullCtx);
 
             // 용도별 기준치 분류 (PDF 1~33쪽 기준)
