@@ -4,6 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>재난현장 핵심 상황관리 툴킷</title>
+    <!-- 모바일 바탕화면(홈 화면) 바로가기 아이콘 및 파비콘 설정 (GitHub 같은 폴더에 icon.png 업로드) -->
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="./icon.png">
+    <link rel="shortcut icon" type="image/png" href="./icon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="./icon.png">
+    <link rel="apple-touch-icon" href="./icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="재난상황관리">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#0f172a">
 
     <!-- html2canvas 라이브러리 (그림 파일 고화질 저장용) -->
     <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
@@ -109,6 +120,26 @@
         .header-btn:hover {
             background: #334155;
         }
+        #historyModalOpenBtn,
+        #resetModalOpenBtn {
+            background: #1e293b;
+            border: 2px solid #ffffff;
+            color: #ffffff;
+            font-weight: 800;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(255, 255, 255, 0.18);
+            transition: transform 0.14s ease, background 0.14s ease;
+        }
+        #historyModalOpenBtn:hover,
+        #resetModalOpenBtn:hover {
+            background: #334155;
+            border-color: #ffffff;
+            transform: translateY(-1px);
+        }
+        #historyModalOpenBtn:active,
+        #resetModalOpenBtn:active {
+            transform: scale(0.96);
+        }
 
         .tab-bar {
             background: #1e293b;
@@ -167,6 +198,33 @@
         }
         .add-tab-btn:hover {
             background: #475569;
+        }
+        .manual-tab-btn {
+            margin-left: auto;
+            margin-bottom: 4px;
+            background: #facc15;
+            color: #0f172a;
+            border: 1.5px solid #fef08a;
+            padding: 5px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            white-space: nowrap;
+            flex-shrink: 0;
+            box-shadow: 0 1px 4px rgba(250, 204, 21, 0.4);
+            transition: background 0.15s ease, transform 0.14s ease, border-color 0.15s ease;
+        }
+        .manual-tab-btn:hover {
+            background: #eab308;
+            border-color: #ffffff;
+            transform: translateY(-1px);
+        }
+        .manual-tab-btn:active {
+            transform: scale(0.96);
         }
 
         main.workspace {
