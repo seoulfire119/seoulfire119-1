@@ -98,6 +98,8 @@
         }
         .hdr-btns {
             display: flex;
+            flex-direction: row;
+            flex-wrap: nowrap;
             gap: 6px;
             align-items: center;
             flex-shrink: 0;
@@ -127,8 +129,45 @@
             color: #ffffff;
             font-weight: 800;
             border-radius: 8px;
+            padding: 5px 9px;
+            font-size: 11.5px;
+            line-height: 1.22;
+            white-space: normal;
+            text-align: center;
+            justify-content: center;
+            gap: 5px;
             box-shadow: 0 2px 8px rgba(255, 255, 255, 0.18);
             transition: transform 0.14s ease, background 0.14s ease;
+        }
+        .hdr-btn-label {
+            display: inline-block;
+            text-align: center;
+            line-height: 1.2;
+        }
+        @media (max-width: 640px) {
+            header.app-header {
+                padding: 8px 10px;
+                gap: 8px;
+            }
+            .brand {
+                gap: 6px;
+                min-width: 0;
+            }
+            .brand-title {
+                font-size: 14px;
+                line-height: 1.2;
+            }
+            .badge {
+                font-size: 10px;
+                padding: 2px 5px;
+                flex-shrink: 0;
+            }
+            #historyModalOpenBtn,
+            #resetModalOpenBtn {
+                padding: 4px 7px;
+                font-size: 11px;
+                gap: 4px;
+            }
         }
         #historyModalOpenBtn:hover,
         #resetModalOpenBtn:hover {
@@ -2430,9 +2469,6 @@
             word-break: keep-all;
         }
 
-
-    
-
         /* 층별현황 용도 칸 글씨 넘침 방지 및 모바일 글씨 크기 조정 (기존 열 폭 유지) */
         .floor-usage-col {
             overflow: hidden;
@@ -3080,15 +3116,30 @@
         document.body.style.overflow = 'hidden';
         setTimeout(function() { if (input) input.focus(); }, 50);
 
+        function tryUnlock(val) {
+            if (sha256Hex(AUTH_SALT + val) === AUTH_TARGET_HASH) {
+                try { sessionStorage.setItem(AUTH_SESSION_KEY, '1'); } catch (e) {}
+                if (errorEl) errorEl.textContent = '';
+                unlockApp();
+                return true;
+            }
+            return false;
+        }
+
+        if (input) {
+            input.addEventListener('input', function() {
+                const val = (input.value || '').trim();
+                if (!val) return;
+                if (errorEl && errorEl.textContent) errorEl.textContent = '';
+                tryUnlock(val);
+            });
+        }
+
         if (form) {
             form.addEventListener('submit', function(ev) {
                 ev.preventDefault();
                 const val = (input ? input.value : '').trim();
-                if (sha256Hex(AUTH_SALT + val) === AUTH_TARGET_HASH) {
-                    try { sessionStorage.setItem(AUTH_SESSION_KEY, '1'); } catch (e) {}
-                    if (errorEl) errorEl.textContent = '';
-                    unlockApp();
-                } else {
+                if (!tryUnlock(val)) {
                     if (errorEl) errorEl.textContent = '비밀번호가 일치하지 않습니다.';
                     if (input) { input.value = ''; input.focus(); }
                 }
