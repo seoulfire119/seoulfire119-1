@@ -124,9 +124,9 @@
         }
         #historyModalOpenBtn,
         #resetModalOpenBtn {
-            background: #1e293b;
-            border: 2px solid #ffffff;
-            color: #ffffff;
+            background: #ffffff;
+            border: 1.5px solid #cbd5e1;
+            color: #0f172a;
             font-weight: 800;
             border-radius: 8px;
             padding: 5px 9px;
@@ -136,7 +136,7 @@
             text-align: center;
             justify-content: center;
             gap: 5px;
-            box-shadow: 0 2px 8px rgba(255, 255, 255, 0.18);
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
             transition: transform 0.14s ease, background 0.14s ease;
         }
         .hdr-btn-label {
@@ -171,8 +171,9 @@
         }
         #historyModalOpenBtn:hover,
         #resetModalOpenBtn:hover {
-            background: #334155;
-            border-color: #ffffff;
+            background: #e2e8f0;
+            border-color: #94a3b8;
+            color: #0f172a;
             transform: translateY(-1px);
         }
         #historyModalOpenBtn:active,
@@ -2512,10 +2513,10 @@
             font-size: 14px !important;
             font-weight: 800 !important;
             border-radius: 10px !important;
-            background: #1e293b !important;
-            border: 2px solid #ffffff !important;
-            color: #ffffff !important;
-            box-shadow: 0 2px 8px rgba(255, 255, 255, 0.18) !important;
+            background: #ffffff !important;
+            border: 1.5px solid #cbd5e1 !important;
+            color: #0f172a !important;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22) !important;
             display: inline-flex !important;
             align-items: center !important;
             justify-content: center !important;
@@ -2524,7 +2525,9 @@
             transition: transform 0.14s ease, background 0.14s ease !important;
         }
         #resetModalOpenBtn:hover {
-            background: #334155 !important;
+            background: #e2e8f0 !important;
+            border-color: #94a3b8 !important;
+            color: #0f172a !important;
             transform: translateY(-1px) !important;
         }
         #resetModalOpenBtn:active {
@@ -3900,9 +3903,6 @@
 
                 <!-- 하단 버튼 바 -->
                 <div style="background: #f8fafc; padding: 8px 12px; border-top: 1px solid #e2e8f0; display: flex; align-items: center; gap: 7px; flex-shrink: 0;">
-                    <button id="copyFloorSummaryBtn" type="button" style="flex: 2; height: 36px; background: #2563eb; border: none; border-radius: 6px; font-size: 13.5px; font-weight: 800; color: #ffffff; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,0.1); transition: background 0.15s;">
-                        📋 인명피해 요약 텍스트 복사
-                    </button>
                     <button id="floorStatusCloseBtn" type="button" style="flex: 1; height: 36px; background: #e2e8f0; border: none; border-radius: 6px; font-size: 13.5px; font-weight: 800; color: #1e293b; cursor: pointer; transition: background 0.15s;">
                         닫기
                     </button>
@@ -25831,7 +25831,6 @@
         const floorStatusModalOpenBtn = document.getElementById('floorStatusModalOpenBtn');
         const floorStatusCloseBtn = document.getElementById('floorStatusCloseBtn');
         const floorStatusCloseXBtn = document.getElementById('floorStatusCloseXBtn');
-        const copyFloorSummaryBtn = document.getElementById('copyFloorSummaryBtn');
         const inputFloorRatio = document.getElementById('input-floor-ratio');
         const saveFloorImageBtn = document.getElementById('saveFloorImageBtn');
         const syncAllRoomsCheck = document.getElementById('syncAllRoomsCheck');
@@ -27157,20 +27156,6 @@
             }
             saveAppState();
         });
-
-        if (copyFloorSummaryBtn) {
-            copyFloorSummaryBtn.addEventListener('click', () => {
-                const stats = calculateStatsAndSummary();
-                const lines = [];
-                if (stats.rSummary && stats.rTotal > 0) lines.push(`- ${stats.rSummary}`);
-                if (stats.sSummary && stats.sTotal > 0) lines.push(`- ${stats.sSummary}`);
-                if (stats.gSummary && stats.gTotal > 0) lines.push(`- ${stats.gSummary}`);
-                if (stats.staySummary && stats.stayTotal > 0) lines.push(`- ${stats.staySummary}`);
-                const text = lines.length ? lines.join('\n') : '현재까지 인명피해 없음';
-                navigator.clipboard?.writeText(text).catch(() => {});
-                showToast('인명피해 요약 텍스트가 복사되었습니다.');
-            });
-        }
 
         saveFloorImageBtn.addEventListener('click', async () => {
             const target = document.getElementById('floor-capture-area');
