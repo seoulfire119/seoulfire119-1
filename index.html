@@ -3441,7 +3441,7 @@
                                     <span class="subway-line-badge" id="facSubwayLineBadge" style="padding: 4px 10px; border-radius: 7px; font-weight: 900; font-size: 12px; color: #ffffff; background: #2563eb;">2호선</span>
                                     <div>
                                         <div class="subway-station-name" id="facSubwayStationName" style="font-size: 15.5px; font-weight: 900; color: #0f172a;">강남</div>
-                                        <div class="subway-station-sub" id="facSubwayStationSub" style="font-size: 11px; color: #64748b; font-weight: 600;">2호선 · 서울교통공사 역사 정보</div>
+                                        <div class="subway-station-sub" id="facSubwayStationSub" style="font-size: 11px; color: #64748b; font-weight: 600;">2호선 · 지하철 역사 정보</div>
                                     </div>
                                 </div>
                                 <span class="subway-code-badge" id="facSubwayCodeBadge" style="padding: 3px 8px; border-radius: 6px; background: #f1f5f9; border: 1px solid #cbd5e1; font-size: 11px; font-weight: 800; color: #334155;">역번호: -</span>
@@ -4960,7 +4960,7 @@
 92,3호선,가락시장역,340,https://data.seoul.go.kr/contents/stn_img/image_3_32.jpg
 93,3호선,경찰병원역,341,https://data.seoul.go.kr/contents/stn_img/image_3_33.jpg
 94,3호선,오금역,342,https://data.seoul.go.kr/contents/stn_img/image_3_34.jpg
-95,4호선,당고개역,409,https://data.seoul.go.kr/contents/stn_img/image_4_1.gif
+95,4호선,당고개역,,https://data.seoul.go.kr/contents/stn_img/image_4_1.gif
 96,4호선,상계역,410,https://data.seoul.go.kr/contents/stn_img/image_4_2.jpg
 97,4호선,노원역,411,https://data.seoul.go.kr/contents/stn_img/image_4_3.jpg
 98,4호선,창동역,412,https://data.seoul.go.kr/contents/stn_img/image_4_4.jpg
@@ -13274,6 +13274,18 @@
             "경춘선": { bg: "#0C8E72", border: "#0C8E72" },
             "김포골드라인": { bg: "#A17800", border: "#A17800" },
             "서해선": { bg: "#81A914", border: "#81A914" },
+            "GTX-A": { bg: "#9A6292", border: "#9A6292" },
+            "9호선": { bg: "#A38F5C", border: "#A38F5C" },
+            "신분당선": { bg: "#D4003B", border: "#D4003B" },
+            "경의중앙선": { bg: "#77C4A3", border: "#77C4A3" },
+            "수인분당선": { bg: "#F5A200", border: "#F5A200" },
+            "공항철도": { bg: "#0090D2", border: "#0090D2" },
+            "우이신설선": { bg: "#B7C452", border: "#B7C452" },
+            "신림선": { bg: "#6789CA", border: "#6789CA" },
+            "우이신설": { bg: "#B7C452", border: "#B7C452" },
+            "경춘선": { bg: "#0C8E72", border: "#0C8E72" },
+            "김포골드라인": { bg: "#A17800", border: "#A17800" },
+            "서해선": { bg: "#81A914", border: "#81A914" },
             "GTX-A": { bg: "#9A6292", border: "#9A6292" }
         };
 
@@ -13386,7 +13398,7 @@
             mapRows.forEach(r => {
                 const lineStr = /^\d+$/.test((r["호선"] || "").trim()) ? `${r["호선"].trim()}호선` : (r["호선"] || "").trim();
                 const key = `${lineStr}_${normalizeSubwayStationName(r["역명"])}`;
-                if (r["역번호"]) mapByCode[r["역번호"]] = r;
+                if (r["역번호"]) if (r["역번호"]) mapByCode[r["역번호"]] = r;
                 mapByKey[key] = r;
             });
 
@@ -27872,6 +27884,13 @@
             document.addEventListener('DOMContentLoaded', startApp);
         } else {
             startApp();
+        }
+    </script>
+    <script>
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
+            });
         }
     </script>
 </body>
