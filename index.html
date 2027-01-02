@@ -692,6 +692,7 @@
             opacity: 1 !important;
         }
         .fac-cat-chk-box {
+            position: relative;
             width: 18px;
             height: 18px;
             border-radius: 5px;
@@ -700,18 +701,31 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            font-size: 12px;
-            font-weight: 900;
-            line-height: 1;
-            color: transparent;
             flex-shrink: 0;
             transition: all 0.15s ease;
+            box-sizing: border-box;
+        }
+        .fac-cat-chk-box::after {
+            content: '';
+            display: block;
+            width: 5px;
+            height: 9px;
+            border-right: 2.5px solid #0f172a;
+            border-bottom: 2.5px solid #0f172a;
+            transform: rotate(45deg) scale(0);
+            margin-top: -2px;
+            opacity: 0;
+            transition: transform 0.14s ease, opacity 0.14s ease;
+            box-sizing: border-box;
         }
         .fac-cat-chip.is-checked .fac-cat-chk-box {
             border-color: #fde047;
             background: #facc15;
-            color: #0f172a;
             box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+        }
+        .fac-cat-chip.is-checked .fac-cat-chk-box::after {
+            transform: rotate(45deg) scale(1);
+            opacity: 1;
         }
         @media (max-width: 520px) {
             .fac-cat-row-sub {
@@ -4228,32 +4242,32 @@
                                     <button id="facilityCategoryStatusBadge" type="button" class="fac-cat-status-badge" title="클릭하면 전체 통합검색으로 전환됩니다">전체 통합검색</button>
                                 </div>
                                 <button type="button" class="fac-cat-chip" data-fac-cat="building" aria-pressed="false">
-                                    <span class="fac-cat-chk-box">✔</span>
+                                    <span class="fac-cat-chk-box" aria-hidden="true"></span>
                                     <span>🏢 건축물 대장(도로명주소 또는 구주소 입력)</span>
                                 </button>
                                 <div class="fac-cat-row-sub">
                                     <button type="button" class="fac-cat-chip" data-fac-cat="tunnel" aria-pressed="false">
-                                        <span class="fac-cat-chk-box">✔</span>
+                                        <span class="fac-cat-chk-box" aria-hidden="true"></span>
                                         <span>🚇 터널</span>
                                     </button>
                                     <button type="button" class="fac-cat-chip" data-fac-cat="underpass" aria-pressed="false">
-                                        <span class="fac-cat-chk-box">✔</span>
+                                        <span class="fac-cat-chk-box" aria-hidden="true"></span>
                                         <span>🛣️ 지하차도</span>
                                     </button>
                                     <button type="button" class="fac-cat-chip" data-fac-cat="bridge" aria-pressed="false">
-                                        <span class="fac-cat-chk-box">✔</span>
+                                        <span class="fac-cat-chk-box" aria-hidden="true"></span>
                                         <span>🌉 대교</span>
                                     </button>
                                     <button type="button" class="fac-cat-chip" data-fac-cat="subway" aria-pressed="false">
-                                        <span class="fac-cat-chk-box">✔</span>
+                                        <span class="fac-cat-chk-box" aria-hidden="true"></span>
                                         <span>🚉 지하철</span>
                                     </button>
                                     <button type="button" class="fac-cat-chip" data-fac-cat="mountain" aria-pressed="false">
-                                        <span class="fac-cat-chk-box">✔</span>
+                                        <span class="fac-cat-chk-box" aria-hidden="true"></span>
                                         <span>🏔️ 산</span>
                                     </button>
                                     <button type="button" class="fac-cat-chip" data-fac-cat="lodging" aria-pressed="false">
-                                        <span class="fac-cat-chk-box">✔</span>
+                                        <span class="fac-cat-chk-box" aria-hidden="true"></span>
                                         <span>🏨 숙박시설</span>
                                     </button>
                                 </div>
@@ -24615,37 +24629,37 @@
                 noResHint: '예: 테헤란로 152, 구기터널, 양재지하차도, 마포대교, 서울역, 북한산 등을 입력해 보세요.'
             },
             building: {
-                label: '✔ 건축물 대장 선택됨',
+                label: '✓ 건축물 대장 선택됨',
                 placeholder: '도로명주소 또는 구주소(지번)를 입력하세요 (예: 테헤란로 152, 역삼동 737)',
                 noResHint: '예: 테헤란로 152, 월드컵로 207, 역삼동 737 등 도로명 또는 구주소(지번)를 입력해 보세요.'
             },
             tunnel: {
-                label: '✔ 터널 선택됨',
+                label: '✓ 터널 선택됨',
                 placeholder: '터널명을 입력하세요 (예: 구기터널, 남산1호터널, 홍지문터널)',
                 noResHint: '예: 구기터널, 남산1호터널, 홍지문터널, 정릉터널 등을 입력해 보세요.'
             },
             underpass: {
-                label: '✔ 지하차도 선택됨',
+                label: '✓ 지하차도 선택됨',
                 placeholder: '지하차도명을 입력하세요 (예: 양재지하차도, 강남역지하차도, 서부간선)',
                 noResHint: '예: 양재지하차도, 경복궁지하차도, 신월지하차도 등을 입력해 보세요.'
             },
             bridge: {
-                label: '✔ 대교 선택됨',
+                label: '✓ 대교 선택됨',
                 placeholder: '대교 또는 교량명을 입력하세요 (예: 마포대교, 가양대교, 한강대교)',
                 noResHint: '예: 마포대교, 가양대교, 올림픽대교, 한강대교 등을 입력해 보세요.'
             },
             subway: {
-                label: '✔ 지하철 선택됨',
+                label: '✓ 지하철 선택됨',
                 placeholder: '지하철역명을 입력하세요 (예: 서울역, 강남역, 건대입구)',
                 noResHint: '예: 서울역, 강남역, 잠실역, 건대입구역, 여의도역 등을 입력해 보세요.'
             },
             mountain: {
-                label: '✔ 산 선택됨',
+                label: '✓ 산 선택됨',
                 placeholder: '산 이름을 입력하세요 (예: 북한산, 관악산, 아차산, 우장산)',
                 noResHint: '예: 북한산, 관악산, 도봉산, 아차산, 남산, 우장산 등을 입력해 보세요.'
             },
             lodging: {
-                label: '✔ 숙박시설 선택됨',
+                label: '✓ 숙박시설 선택됨',
                 placeholder: '숙박시설(호텔·여관·외국인민박) 명칭 또는 주소를 입력하세요 (예: 신라호텔, 위드유게스트하우스, 역삼로17길 25)',
                 noResHint: '예: 신라호텔, 롯데호텔, 아늑, 산수장여관, 역삼로17길 25, 역삼동 744-8 등을 입력해 보세요.'
             }
